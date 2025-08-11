@@ -1,0 +1,136 @@
+<!doctype html>
+<html>
+<head>
+  <meta charset="utf-8" />
+  <title>Login</title>
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      margin: 0;
+      padding: 0;
+
+      /* Background image + color */
+      background-color: #1a1a1a; /* fallback */
+      background-image: url('simple_login/snap/Screenshon.png');
+      background-size: cover;
+      background-position: center;
+      background-repeat: no-repeat;
+      background-blend-mode: overlay;
+
+      /* Make it full height */
+      height: 100vh;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+    }
+
+    form {
+      background: rgba(0, 0, 0, 0.75); /* semi-transparent for readability */
+      padding: 24px;
+      border-radius: 10px;
+      box-shadow: 0 4px 10px rgba(0,0,0,0.5);
+      width: 300px;
+      color: white;
+    }
+
+    h2 {
+      text-align: center;
+      margin-bottom: 20px;
+      color: white;
+    }
+
+    label {
+      display: block;
+      margin-bottom: 12px;
+    }
+
+    input {
+      width: 100%;
+      padding: 8px;
+      margin-top: 4px;
+      border: none;
+      border-radius: 5px;
+    }
+
+    button {
+      width: 100%;
+      padding: 10px;
+      margin-top: 10px;
+      background-color: #4CAF50;
+      color: white;
+      border: none;
+      border-radius: 5px;
+      cursor: pointer;
+      font-size: 16px;
+    }
+
+    button:hover {
+      background-color: #45a049;
+    }
+
+    #message {
+      margin-top: 12px;
+      color: red;
+      text-align: center;
+    }
+  </style>
+</head>
+<body>
+  <form id="loginForm">
+    <h2>Login</h2>
+    <label>Email:
+      <input type="email" id="email" required />
+    </label>
+    <label>Password:
+      <input type="password" id="password" required />
+    </label>
+    <button type="submit">Login</button>
+    <div id="message" role="status" aria-live="polite"></div>
+  </form>
+
+  <script>
+    const form = document.getElementById('loginForm');
+    const msg = document.getElementById('message');
+    let countdownInterval;
+
+    form.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      msg.textContent = '';
+      clearInterval(countdownInterval);
+      const email = document.getElementById('email').value;
+      const password = document.getElementById('password').value;
+
+      try {
+        const res = await fetch('/login', {
+          method: 'POST',
+          headers: {'Content-Type': 'application/json'},
+          body: JSON.stringify({ email, password })
+        });
+        const data = await res.json();
+
+        if (res.ok) {
+          window.location.href = data.redirect || '/dashboard';
+        } else {
+          if (data.retry_after_seconds) {
+            let remaining = data.retry_after_seconds;
+            msg.textContent = `Account locked. Try again in ${remaining} seconds.`;
+            countdownInterval = setInterval(() => {
+              remaining--;
+              if (remaining > 0) {
+                msg.textContent = `Account locked. Try again in ${remaining} seconds.`;
+              } else {
+                clearInterval(countdownInterval);
+                msg.textContent = '';
+              }
+            }, 1000);
+          } else {
+            msg.textContent = data.error || 'Login failed';
+          }
+        }
+      } catch (err) {
+        msg.textContent = 'Network error';
+      }
+    });
+  </script>
+</body>
+</html>
